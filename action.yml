@@ -1,0 +1,91 @@
+name: "Repo Analyst Audit"
+description: "Run commit-pinned, line-verified architecture, security & CI/CD audits for public GitHub repositories via Repo Analyst."
+author: "Repo Analyst"
+branding:
+  icon: "shield"
+  color: "teal"
+
+inputs:
+  rapidapi-key:
+    description: "RapidAPI subscriber key (store in repository Secrets as REPO_ANALYST_RAPIDAPI_KEY)."
+    required: true
+  email:
+    description: "Recipient email address for the completed Markdown report attachment."
+    required: true
+  repository-url:
+    description: "Public GitHub repository URL to analyze."
+    required: false
+    default: "https://github.com/${{ github.repository }}"
+  commit:
+    description: "Commit SHA, branch, or tag to analyze."
+    required: false
+    default: "${{ github.sha }}"
+  rapidapi-host:
+    description: "RapidAPI Hub host."
+    required: false
+    default: "repo-analyst1.p.rapidapi.com"
+  output-md:
+    description: "File path to save the full Markdown audit report."
+    required: false
+    default: "repo-analyst-report.md"
+  output-json:
+    description: "File path to save the structured JSON audit report."
+    required: false
+    default: "repo-analyst-report.json"
+  fail-on-severity:
+    description: "Fail the workflow if verified Production/CI findings meet or exceed this severity (NONE, LOW, MEDIUM, HIGH, CRITICAL)."
+    required: false
+    default: "NONE"
+  all-scopes:
+    description: "Set 'true' to apply fail-on-severity across test, example, and docs scopes too."
+    required: false
+    default: "false"
+  write-step-summary:
+    description: "Append the Top Priority Findings executive table to GITHUB_STEP_SUMMARY."
+    required: false
+    default: "true"
+
+outputs:
+  job-id:
+    description: "Repo Analyst job identifier."
+    value: ${{ steps.audit.outputs.job_id }}
+  score:
+    description: "Overall repository health score (0-100)."
+    value: ${{ steps.audit.outputs.score }}
+  verdict:
+    description: "Overall verdict (EXCELLENT, HEALTHY, NEEDS_ATTENTION, HIGH_RISK)."
+    value: ${{ steps.audit.outputs.verdict }}
+  top-findings-count:
+    description: "Number of Top Priority Production & CI findings."
+    value: ${{ steps.audit.outputs.top_findings_count }}
+  total-findings-count:
+    description: "Total verified findings across all scopes."
+    value: ${{ steps.audit.outputs.total_findings_count }}
+  email-status:
+    description: "Report email delivery status (sent, pending, failed)."
+    value: ${{ steps.audit.outputs.email_status }}
+  report-md-path:
+    description: "Saved Markdown report path."
+    value: ${{ steps.audit.outputs.report_md_path }}
+  report-json-path:
+    description: "Saved JSON report path."
+    value: ${{ steps.audit.outputs.report_json_path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run Repo Analyst Audit
+      id: audit
+      shell: bash
+      env:
+        INPUT_RAPIDAPI_KEY: ${{ inputs.rapidapi-key }}
+        INPUT_EMAIL: ${{ inputs.email }}
+        INPUT_REPOSITORY_URL: ${{ inputs.repository-url }}
+        INPUT_COMMIT: ${{ inputs.commit }}
+        INPUT_RAPIDAPI_HOST: ${{ inputs.rapidapi-host }}
+        INPUT_OUTPUT_MD: ${{ inputs.output-md }}
+        INPUT_OUTPUT_JSON: ${{ inputs.output-json }}
+        INPUT_FAIL_ON_SEVERITY: ${{ inputs.fail-on-severity }}
+        INPUT_ALL_SCOPES: ${{ inputs.all-scopes }}
+        INPUT_WRITE_STEP_SUMMARY: ${{ inputs.write-step-summary }}
+      run: node "${{ github.action_path }}/run.mjs"
